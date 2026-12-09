@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <utility>
+#include <generator>
 
 namespace mx {
 
@@ -15,7 +16,7 @@ namespace mx {
     class Scanner {
       public:
         Scanner(std::istream &input);
-        [[nodiscard]] TOKEN_TYPE lex(Token &token);
+        [[nodiscard]] std::generator<std::pair<TOKEN_TYPE, Token>> lex();
         size_t get_token_count() const;
         size_t get_line() const;
 

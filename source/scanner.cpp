@@ -50,13 +50,13 @@ namespace mx {
         return c;
     }
 
-    [[nodiscard]] TOKEN_TYPE Scanner::lex(Token &token) {
-        token.clear();
+    [[nodiscard]] std::generator<std::pair<TOKEN_TYPE, Token>> Scanner::lex() {
         for (;;) {
             int c = peek();
             if (c == END) {
                 line = input_line;
-                return TOKEN_TYPE::TOKEN_NULL;
+                co_yield std::make_pair(TOKEN_TYPE::TOKEN_NULL, Token{});
+                co_return;
             }
             if (CharLayout::get_type(static_cast<char>(c)) == CHAR_TYPE::CHAR_WHITESPACE) {
                 take();
@@ -79,38 +79,38 @@ namespace mx {
                 take();
                 continue;
             }
-            break;
-        }
 
-        size_t start = lookahead.front().line;
-        size_t start_column = lookahead.front().column;
-        char c = static_cast<char>(take());
-        if (letter(static_cast<unsigned char>(c))) {
-            std::string value = get_identifier(c);
-            if ((value == "L" || value == "u" || value == "U" || value == "u8") && (peek() == '"' || peek() == '\'')) {
-                char quote = static_cast<char>(take());
-                token.set_token(get_literal(value, quote), quote == '"' ? TOKEN_TYPE::STRING_VALUE : TOKEN_TYPE::CHARACTER_VALUE);
+            Token token;
+            size_t start = lookahead.front().line;
+            size_t start_column = lookahead.front().column;
+            char first = static_cast<char>(take());
+            if (letter(static_cast<unsigned char>(first))) {
+                std::string value = get_identifier(first);
+                if ((value == "L" || value == "u" || value == "U" || value == "u8") && (peek() == '"' || peek() == '\'')) {
+                    char quote = static_cast<char>(take());
+                    token.set_token(get_literal(value, quote), quote == '"' ? TOKEN_TYPE::STRING_VALUE : TOKEN_TYPE::CHARACTER_VALUE);
+                } else {
+                    token.set_token(value, TOKEN_TYPE::IDENTIFIER);
+                }
+            } else if (digit(first) || (first == '.' && digit(peek()))) {
+                auto value = get_digits(first);
+                token.set_token(value.first, value.second);
+            } else if (first == '"' || first == '\'') {
+                token.set_token(get_literal("", first), first == '"' ? TOKEN_TYPE::STRING_VALUE : TOKEN_TYPE::CHARACTER_VALUE);
             } else {
-                token.set_token(value, TOKEN_TYPE::IDENTIFIER);
+                auto layout = CharLayout::get_type(first);
+                if (layout >= CHAR_TYPE::CHAR_LPAREN && layout <= CHAR_TYPE::CHAR_AT) {
+                    auto symbol = get_symbols(first);
+                    token.set_token(symbol.first, TOKEN_TYPE::OPERATOR, symbol.second);
+                } else {
+                    token.set_token(std::string(1, first), TOKEN_TYPE::TOKEN_ERROR);
+                }
             }
-        } else if (digit(c) || (c == '.' && digit(peek()))) {
-            auto value = get_digits(c);
-            token.set_token(value.first, value.second);
-        } else if (c == '"' || c == '\'') {
-            token.set_token(get_literal("", c), c == '"' ? TOKEN_TYPE::STRING_VALUE : TOKEN_TYPE::CHARACTER_VALUE);
-        } else {
-            auto layout = CharLayout::get_type(c);
-            if (layout >= CHAR_TYPE::CHAR_LPAREN && layout <= CHAR_TYPE::CHAR_AT) {
-                auto symbol = get_symbols(c);
-                token.set_token(symbol.first, TOKEN_TYPE::OPERATOR, symbol.second);
-            } else {
-                token.set_token(std::string(1, c), TOKEN_TYPE::TOKEN_ERROR);
-            }
+            token.set_line(start);
+            token.set_column(start_column);
+            ++token_count;
+            co_yield std::make_pair(token.get_type(), std::move(token));
         }
-        token.set_line(start);
-        token.set_column(start_column);
-        ++token_count;
-        return token.get_type();
     }
 
     [[nodiscard]] std::string Scanner::get_identifier(char c) {

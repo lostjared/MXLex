@@ -19,9 +19,9 @@ int main(int argc, char **argv) {
             return EXIT_FAILURE;
         }
         mx::Scanner scanner(file);
-        mx::Token token;
-        mx::TOKEN_TYPE token_type;
-        while ((token_type = scanner.lex(token)) != mx::TOKEN_TYPE::TOKEN_NULL) {
+        for (const auto &[token_type, token] : scanner.lex()) {
+            if (token_type == mx::TOKEN_TYPE::TOKEN_NULL)
+                break;
             if (token_type == mx::TOKEN_TYPE::TOKEN_ERROR) {
                 std::cerr << token << "\n";
                 return EXIT_FAILURE;
