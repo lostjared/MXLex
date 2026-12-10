@@ -19,10 +19,10 @@ namespace {
         std::vector<mx::Token> tokens;
         auto stream = scanner.lex();
         auto it = stream.begin();
-        for (; it != stream.end() && (*it).first != T::TOKEN_NULL; ++it)
-            tokens.push_back((*it).second);
+        for (; it != stream.end() && (*it).get_type() != T::TOKEN_NULL; ++it)
+            tokens.push_back((*it));
         require(it != stream.end(), "Expected EOF token");
-        const auto &token = (*it).second;
+        const auto &token = *it;
         require(token.get_type() == T::TOKEN_NULL && token.get_char_type() == C::CHAR_NULL, "EOF clears token");
         require(token.get_line() == 0 && token.get_column() == 0, "EOF clears source position");
         require(++it == stream.end(), "Generator ends after EOF token");

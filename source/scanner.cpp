@@ -50,12 +50,12 @@ namespace mx {
         return c;
     }
 
-    [[nodiscard]] std::generator<std::pair<TOKEN_TYPE, Token>> Scanner::lex() {
+    [[nodiscard]] std::generator<Token> Scanner::lex() {
         for (;;) {
             int c = peek();
             if (c == END) {
                 line = input_line;
-                co_yield std::make_pair(TOKEN_TYPE::TOKEN_NULL, Token{});
+                co_yield Token{};
                 co_return;
             }
             if (CharLayout::get_type(static_cast<char>(c)) == CHAR_TYPE::CHAR_WHITESPACE) {
@@ -109,7 +109,7 @@ namespace mx {
             token.set_line(start);
             token.set_column(start_column);
             ++token_count;
-            co_yield std::make_pair(token.get_type(), std::move(token));
+            co_yield std::move(token);
         }
     }
 
