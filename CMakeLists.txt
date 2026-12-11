@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.20)
 project(MXLex VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -20,19 +20,20 @@ target_include_directories(mxlex PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-target_compile_options(mxlex PRIVATE
-    -Wall
-    -Wextra
-    -pedantic
-)
-
 add_executable(test-lex main.cpp)
+if(MINGW)
+    target_link_options(test-lex PRIVATE -municode)
+endif()
 
-target_compile_options(test-lex PRIVATE
-    -Wall
-    -Wextra
-    -pedantic
-)
+foreach(target IN ITEMS mxlex test-lex)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -pedantic)
+    endif()
+endforeach()
+
+target_compile_features(mxlex PUBLIC cxx_std_23)
 
 target_link_libraries(test-lex PRIVATE mxlex)
 
@@ -41,6 +42,10 @@ if(BUILD_TESTING)
     add_executable(scanner-tests tests/scanner.cpp)
     target_link_libraries(scanner-tests PRIVATE mxlex)
     add_test(NAME scanner-regressions COMMAND scanner-tests)
+    set(scanner_input "${CMAKE_CURRENT_BINARY_DIR}/lexer 雪.c")
+    file(WRITE "${scanner_input}" "int value = 42;\r\n")
+    add_test(NAME scanner-cli COMMAND test-lex "${scanner_input}")
+    set_tests_properties(scanner-cli PROPERTIES PASS_REGULAR_EXPRESSION "42")
 endif()
 
 install(TARGETS mxlex

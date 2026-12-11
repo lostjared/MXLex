@@ -39,10 +39,12 @@ def option(name: str, default: bool = False) -> bool:
 
 
 project = Project("MXLex", root_dir=project_dir)
-env = project.Environment(toolchain=find_c_toolchain())
+toolchain = find_c_toolchain()
+windows_abi = toolchain.abi if platform.is_windows else None
+env = project.Environment(toolchain=toolchain)
 env.cxx.set_standard(23)
 env.set_variant(get_var("VARIANT", "release"))
-env.cxx.flags.extend(["-Wall", "-Wextra", "-pedantic"])
+env.cxx.flags.extend(["/W4"] if windows_abi == "msvc" else ["-Wall", "-Wextra", "-pedantic"])
 
 if platform.is_linux:
     # DrvFS rounds copy2-preserved mtimes down, leaving installed outputs
@@ -66,6 +68,8 @@ if option("PROGRAMS", default=True):
         sources=[project_dir / "main.cpp"],
     )
     test_lex.link(mxlex)
+    if windows_abi == "mingw":
+        test_lex.private.link_flags.append("-municode")
 
 final_prefix = get_var(
     "PCONS_FINAL_PREFIX",

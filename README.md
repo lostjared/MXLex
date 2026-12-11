@@ -4,8 +4,8 @@ MXLex is a simple lexical analyzer for a C-dialect language.
 
 ## Requirements
 
-- A C++23 compiler
-- Pcons through [uv](https://docs.astral.sh/uv/), or CMake 3.10+
+- A C++23 compiler and standard library with `<generator>`
+- Pcons through [uv](https://docs.astral.sh/uv/), or CMake 3.20+
 
 ## Building with Pcons
 
@@ -52,12 +52,31 @@ For a non-standard prefix, downstream Pcons projects can locate MXLex with
 `PREFIX=/path/to/prefix`. Other build systems can add
 `/path/to/prefix/lib/pkgconfig` to `PKG_CONFIG_PATH`.
 
+On Windows, run `python install-mxlex.py` in the developer shell to build and
+install with Pcons. The script defaults to `%USERPROFILE%\.local` and accepts
+`--prefix` to override it.
+
 ## Building with CMake
 
 ```bash
 cmake -S . -B build/cmake
 cmake --build build/cmake
 cmake --install build/cmake --prefix /path/to/prefix
+```
+
+### Windows
+
+Use an x64 Visual Studio developer shell with a compiler and standard library
+that provide C++23 `<generator>` (tested with Visual Studio 2026). Put CMake
+and Ninja on `PATH`. Use the same compiler, architecture, and configuration
+when building MXParser.
+
+```powershell
+cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/windows
+ctest --test-dir build/windows --output-on-failure
+cmake --install build/windows --prefix "$env:USERPROFILE/.local"
+.\build\windows\test-lex.exe "C:\path\to\source.c"
 ```
 
 ## Recognized syntax
