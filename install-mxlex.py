@@ -37,8 +37,11 @@ def install_files(stage: Path, prefix: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default_prefix = Path.home() / ".local" if os.name == "nt" else Path("/usr/local")
-    parser.add_argument("--prefix", type=Path, default=default_prefix)
+    default_prefix = Path(r"C:\acmx\lsc") if os.name == "nt" else Path("/usr/local")
+    parser.add_argument(
+        "--prefix", type=Path, default=default_prefix,
+        help="installation prefix (default: %(default)s)",
+    )
     args = parser.parse_args()
     prefix = args.prefix.expanduser().resolve()
     source = Path(__file__).resolve().parent

@@ -53,7 +53,7 @@ For a non-standard prefix, downstream Pcons projects can locate MXLex with
 `/path/to/prefix/lib/pkgconfig` to `PKG_CONFIG_PATH`.
 
 On Windows, run `python install-mxlex.py` in the developer shell to build and
-install with Pcons. The script defaults to `%USERPROFILE%\.local` and accepts
+install with Pcons. The script defaults to `C:\acmx\lsc` and accepts
 `--prefix` to override it.
 
 ## Building with CMake
@@ -69,13 +69,14 @@ cmake --install build/cmake --prefix /path/to/prefix
 Use an x64 Visual Studio developer shell with a compiler and standard library
 that provide C++23 `<generator>` (tested with Visual Studio 2026). Put CMake
 and Ninja on `PATH`. Use the same compiler, architecture, and configuration
-when building MXParser.
+when building MXParser. CMake defaults to `C:\acmx\lsc` on Windows. Set
+`CMAKE_INSTALL_PREFIX` at configure time to use a different destination.
 
 ```powershell
 cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/windows
 ctest --test-dir build/windows --output-on-failure
-cmake --install build/windows --prefix "$env:USERPROFILE/.local"
+cmake --install build/windows
 .\build\windows\test-lex.exe "C:\path\to\source.c"
 ```
 
